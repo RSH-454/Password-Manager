@@ -18,13 +18,13 @@ def header():
     print(r"""
    ██████╗██████╗ ██╗   ██╗██████╗ ████████╗
   ██╔════╝██╔══██╗╚██╗ ██╔╝██╔══██╗╚══██╔══╝
-  ██║     ██████╔╝ ╚████╔╝ ██████╔╝   ██║   
-  ██║     ██╔══██╗  ╚██╔╝  ██╔═══╝    ██║   
-  ╚██████╗██║  ██║   ██║   ██║        ██║   
-   ╚═════╝╚═╝  ╚═╝   ╚═╝   ╚═╝        ╚═╝  
+  ██║     ██████╔╝ ╚████╔╝ ██████╔╝   ██║
+  ██║     ██╔══██╗  ╚██╔╝  ██╔═══╝    ██║
+  ╚██████╗██║  ██║   ██║   ██║        ██║
+   ╚═════╝╚═╝  ╚═╝   ╚═╝   ╚═╝        ╚═╝
 
                PASSWORD MANAGER
-               ver 0.6.0-beta.1
+               ver 0.6.1-beta.1
 """)
 
 
@@ -42,9 +42,31 @@ def check_file(path):
     return (not os.path.exists(path)) or os.path.getsize(path) == 0
 
 
-def hash_password(password):
-    salt = hashlib.pbkdf2_hmac('sha512', password.encode(), b'salt', 100000)
-    return hashlib.sha512(salt).hexdigest()
+def hash_password(password, salt=None):
+    if salt is None:
+        salt = os.urandom(16)
+
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha512",
+        password.encode(),
+        salt,
+        100000
+    )
+
+    return salt.hex(), password_hash.hex()
+
+
+def verify_password(password, stored_salt, stored_hash):
+    salt = bytes.fromhex(stored_salt)
+
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha512",
+        password.encode(),
+        salt,
+        100000
+    )
+
+    return password_hash.hex() == stored_hash
 
 
 def load_key():
@@ -93,21 +115,24 @@ def save_vault(vault):
 def access():
     if check_file(auth):
         set_password = getpass.getpass("Create a password: ").strip()
-        stored_hash = hash_password(set_password)
+
+        stored_salt, stored_hash = hash_password(set_password)
 
         with open(auth, "w") as f:
-            f.write(stored_hash)
+            f.write(stored_salt + ":" + stored_hash)
 
         hide_file(auth)
 
     else:
         with open(auth, "r") as f:
-            stored_hash = f.read().strip()
+            stored_data = f.read().strip()
+
+        stored_salt, stored_hash = stored_data.split(":", 1)
 
     while True:
         password = getpass.getpass("Enter password: ").strip()
 
-        if hash_password(password) == stored_hash:
+        if verify_password(password, stored_salt, stored_hash):
             print("[ACCESS GRANTED]\n")
             break
         else:
@@ -127,7 +152,8 @@ def save():
         "password": encrypted_password
     })
     save_vault(vault)
-    print("Password saved successfully.")
+    print("\nPassword saved successfully.")
+
 
 def update():
     account = input("Enter the name of the account you want to update: ").strip()
@@ -139,13 +165,11 @@ def update():
             entry["password"] = encrypt_password(new_password)
 
             save_vault(vault)
-            print("Account updated successfully.")
+            print("\nAccount updated successfully.")
             return
-        
-    print("Account not found.")
-        
-    save_vault(vault)
-    print("Account updated successfully.")
+
+    print("\nAccount not found.")
+
 
 def delete():
     account = input("Enter the name of the account you want to delete: ").strip()
@@ -156,10 +180,11 @@ def delete():
         if entry["account"] == account:
             vault.remove(entry)
             save_vault(vault)
-            print("Account deleted successfully.")
+            print("\nAccount deleted successfully.")
             return
 
-    print("Account not found.")
+    print("\nAccount not found.")
+
 
 def search():
     account = input("Enter the name of the account you want to view: ").strip()
@@ -167,7 +192,7 @@ def search():
     vault = load_vault()
 
     if not vault:
-        print("No passwords saved yet.")
+        print("\nNo passwords saved yet.")
         return
 
     for entry in vault:
@@ -175,15 +200,14 @@ def search():
             decrypted_password = decrypt_password(entry["password"])
             print(f"Account: {entry['account']} Password: {decrypted_password}")
             return
-
-    print("Account not found.")
+    print("\nAccount not found.")
 
 
 def view_all():
     vault = load_vault()
 
     if not vault:
-        print("No passwords saved yet.")
+        print("\nNo passwords saved yet.")
         return
 
     for entry in vault:
@@ -192,30 +216,40 @@ def view_all():
 
 
 def reset_password():
-    current_password = getpass.getpass("Enter your current password: ").strip()
+    current_password = getpass.getpass(
+        "Enter your current password: "
+    ).strip()
 
     with open(auth, "r") as f:
-        stored_hash = f.read().strip()
+        stored_data = f.read().strip()
 
-    if hash_password(current_password) != stored_hash:
+    stored_salt, stored_hash = stored_data.split(":", 1)
+
+    if not verify_password(current_password, stored_salt, stored_hash):
         print("Incorrect current password.")
         return
 
-    new_password = getpass.getpass("Enter new password: ").strip()
-    confirm_password = getpass.getpass("Confirm new password: ").strip()
+    new_password = getpass.getpass(
+        "Enter new password: "
+    ).strip()
+
+    confirm_password = getpass.getpass(
+        "Confirm new password: "
+    ).strip()
 
     if new_password != confirm_password:
         print("Passwords do not match.")
         return
 
+    new_salt, new_hash = hash_password(new_password)
     unhide_file(auth)
 
     with open(auth, "w") as f:
-        f.write(hash_password(new_password))
-
+        f.write(new_salt + ":" + new_hash)
     hide_file(auth)
 
     print("Password reset successful.")
+
 
 header()
 access()
