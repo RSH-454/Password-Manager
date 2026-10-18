@@ -1,10 +1,16 @@
-<p align="center"> <img src="Assets/CRYPT.png" alt="CRYPT Banner"> </p> 
-
+```
+                                          ██████╗██████╗ ██╗   ██╗██████╗ ████████╗
+                                         ██╔════╝██╔══██╗╚██╗ ██╔╝██╔══██╗╚══██╔══╝
+                                         ██║     ██████╔╝ ╚████╔╝ ██████╔╝   ██║
+                                         ██║     ██╔══██╗  ╚██╔╝  ██╔═══╝    ██║
+                                         ╚██████╗██║  ██║   ██║   ██║        ██║
+                                          ╚═════╝╚═╝  ╚═╝   ╚═╝   ╚═╝        ╚═╝
+```
 
 [![Python](https://img.shields.io/badge/Python-3.x-blue)](https://www.python.org/downloads/)
 [![Platform](https://img.shields.io/badge/Platform-CLI-lightgrey)](https://en.wikipedia.org/wiki/Command-line_interface)
 [![Status](https://img.shields.io/badge/Status-Active-green)](#)
-[![Version](https://img.shields.io/badge/version-0.6.0--beta.1-red)](#)
+[![Version](https://img.shields.io/badge/version-0.6.1--beta.1-red)](#)
 ## 📌 Overview
 CRYPT is a lightweight command-line Python application that is used for basic credential storage and simple access control that can be used on Windows, Linux, and MacOS.
 
